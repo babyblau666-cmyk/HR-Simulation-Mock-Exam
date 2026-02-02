@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mock Exam – E-Assessment Center</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; background:#f7f7f7; }
+h1, h2 { color:#222; }
+.timer { position:fixed; top:10px; right:20px; font-size:18px; font-weight:bold; }
+.block { background:white; padding:20px; margin-bottom:30px; border-radius:6px; }
+.container { display:flex; gap:20px; }
+.terms, .statements { width:50%; }
+.term { padding:8px; margin:5px 0; background:#e0e0e0; cursor:grab; border-radius:4px; }
+.statement { padding:10px; background:#fafafa; margin-bottom:10px; border:1px dashed #aaa; min-height:50px; }
+.dropzone { margin-top:5px; min-height:30px; background:#fff; border:1px solid #ccc; padding:5px; cursor:pointer; }
+.mc-question, .ft-question { margin-bottom:15px; }
+textarea { width:100%; height:120px; }
+button { padding:10px 20px; font-size:16px; }
+.correct { color:green; font-weight:bold; }
+.wrong { color:red; font-weight:bold; }
+.solution { color:blue; font-style:italic; margin-top:3px; }
+</style>
+</head>
+
+<body>
+<div class="timer" id="timer">90:00</div>
+
+<h1>Mock Exam – E-Assessment Center</h1>
+
+<!-- BLOCK 1 -->
+<div class="block">
+<h2>Block 1 – Term Assignment (Drag & Drop)</h2>
+<div class="container">
+<div class="terms" id="terms"></div>
+<div class="statements" id="statements"></div>
+</div>
+</div>
+
+<!-- BLOCK 2 -->
+<div class="block">
+<h2>Block 2 – True / False</h2>
+<div id="mc"></div>
+</div>
+
+<!-- BLOCK 3 -->
+<div class="block">
+<h2>Block 3 – Free Text</h2>
+<div id="ft"></div>
+</div>
+
+<button onclick="submitExam()">Submit Exam</button>
+
+<script>
+// ---------------- TIMER ----------------
+let time = 90*60;
+let timerInterval = setInterval(()=>{
+  let m=Math.floor(time/60);
+  let s=time%60;
+  document.getElementById("timer").innerText=`${m}:${s.toString().padStart(2,"0")}`;
+  if(time<=0){
+    clearInterval(timerInterval);
+    submitExam();
+  }
+  time--;
+},1000);
+
+// ---------------- BLOCK 1 ----------------
+const terms = [
+"internal equity","performence based","opportunism","objectivity","gender pay gap",
+"point method","summarized procedure","goal setting procedure","Theory Y","flexible working hours",
+"assessment center","new demands","cant do problem","Affective commiment",
+"rigid working hours","trust","validity","time-based pay","classification",
+"further training","executive pay","preparatory measures","behaviorally anchored procedure",
+"external equity","theory X","conscientious testing","won’t do problem","executives measures","normative commitment"
+];
+
+const statements = [
+"As the case study “The Top Salary” also showed, aligning compensation to hierarchical levels corresponds to this concept of pay equity.",
+"Bonus payments belong to this type of pay.",
+"One assumption of an economic view on human resources is…",
+"The independence of result and examiner in selection procedures is referred to as…",
+"A specific form of pay discrimination is meant by this.",
+"In this method of job evaluation certain compensable factors are distinguished separately.",
+"Job ranking can be assigned these types of job evaluation methods.",
+"If a performance appraisal is conducted based on the criterion “compliance with the planned budget and execution of all planned activities,” this constitutes a procedure with…",
+"This human-nature assumption according to McGregor assumes that people are generally willing to take on responsibility.",
+"The decoupling of working and operating time is referred to as…",
+"In the case study Volkswagens Project 5000 x 5000 this selection method was used.",
+"Gross workforce requirements consist of replacement needs and…?",
+"This results from a gap between job requirements and employee qualifications.",
+"Employer Branding is belonging to this kind of recruiting methods.",
+"Organizational investments lead to this kind of employee’s psychological attachment"
+];
+
+const block1Solutions = {
+0: "internal equity",
+1: "performence based",
+2: "opportunism",
+3: "objectivity",
+4: "gender pay gap",
+5: "point method",
+6: "summarized procedure",
+7: "goal setting procedure",
+8: "Theory Y",
+9: "flexible working hours",
+10: "assessment center",
+11: "new demands",
+12: "cant do",
+13: "preparatory measures",
+14: "Affective commiment"
+};
+
+// render terms
+function renderTerm(termText){
+  let d=document.createElement("div");
+  d.className="term"; 
+  d.innerText=termText; 
+  d.draggable=true;
+  d.id = "term-" + termText.replace(/\s+/g,'-');
+  d.ondragstart=e=>{
+    e.dataTransfer.setData("text", termText);
+    e.dataTransfer.setData("sourceId", d.id);
+  };
+  document.getElementById("terms").appendChild(d);
+}
+terms.sort(()=>Math.random()-0.5).forEach(renderTerm);
+
+// render statements
+statements.forEach((s,index)=>{
+  let div=document.createElement("div");
+  div.className="statement";
+  div.innerHTML=`${s}<div class="dropzone" data-index="${index}" ondragover="event.preventDefault()" ondrop="handleDrop(event)" onclick="removeTerm(this)"></div>`;
+  document.getElementById("statements").appendChild(div);
+});
+
+// handle drop
+function handleDrop(event){
+  event.preventDefault();
+  const term = event.dataTransfer.getData("text");
+  const sourceId = event.dataTransfer.getData("sourceId");
+
+  // Wenn Dropzone schon einen Term hat, zurück ins Menü
+  if(event.target.innerText.trim()!==""){
+    renderTerm(event.target.innerText.trim());
+  }
+
+  // Term in Dropzone einfügen
+  event.target.innerText = term;
+
+  // Term aus der Liste entfernen
+  const termElement = document.getElementById(sourceId);
+  if(termElement){
+    termElement.parentNode.removeChild(termElement);
+  }
+}
+
+// Rückgabe-Term beim Klicken auf Dropzone
+function removeTerm(dropzone){
+  if(dropzone.innerText.trim()!==""){
+    renderTerm(dropzone.innerText.trim());
+    dropzone.innerText = "";
+  }
+}
+
+// ---------------- BLOCK 2 ----------------
+const mcQuestions = [
+"The staffing-plan method uses staffing plans to determine workforce requirements.",
+"Development is a process that is completed upon reaching adulthood.",
+"High salaries of top managers are not regarded by companies as a cost factor, but primarily as an investment good.",
+"Turnover management also includes options for refilling positions.",
+"Monthly performance bonuses are generally based on employee appraisals and/or target agreements.",
+"Learning can also be the result of a genuinely collective process.",
+"Information asymmetries play a role within an economic view.",
+"Employee retention aims to avoid redundancies due to operational reasons.",
+"The effect of incentives decreases when more than three criteria are used.",
+"The success criterion of efficiency controlling is adherence to the budget.",
+"A basic prerequisite for the use of piecework pay is standardized processes.",
+"Potential appraisals are instruments for determining an employee’s mental and physical maximum capacities under ideal conditions.",
+"Human resource management starts with the premise that organizations are political arenas.",
+"The determination of types of compensable job factors is important for summarized job evaluation procedures.",
+"Pay is referred to as a cost factor primarily in the lower wage segment.",
+"Scenario technique is a form of job analysis.",
+"The starting point of a political view consists of differing positions of interest.",
+"Performance-based pay differentiation is unusual in the production sector.",
+"The job ranking method is a method of performance appraisal.",
+"Predictive validity plays a subordinate role compared to construct validity in selection methods.",
+"Every company in Germany has the possibility to create its own vocational training occupation.",
+"Potential appraisals are predictive instruments for determining future requirement fulfillment.",
+"Trust in the employer depends, among other things, on the perception of the integrity of managers.",
+"Assigning special tasks to employees can be described as training off the job.",
+"Vicarious learning is based on studying textbooks."
+];
+
+const mcSolutions = [
+"true","false","true","true","true","true","true","false","true","true",
+"true","false","false","false","true","false","true","false","false","false",
+"false","true","true","false","false"
+];
+
+// render MC questions
+mcQuestions.forEach((q,i)=>{
+  document.getElementById("mc").innerHTML+=`
+  <div class="mc-question">
+  ${i+1}. ${q}<br>
+  <label><input type="radio" name="mc${i}" value="true"> True</label>
+  <label><input type="radio" name="mc${i}" value="false"> False</label>
+  </div>`;
+});
+
+// ---------------- BLOCK 3 ----------------
+const ftQuestions = [
+"Explain briefly what is meant by bonuses.",
+"Name one short-term and one long-term objective of trainee programs in companies.",
+"Which two fundamental forms of performance-based pay can be distinguished?",
+"Name two components of the Saarbrücken Formula.",
+"Which key performance indicators are used to determine the HR objective of equal opportunities?",
+"Even non-union members receive collectively agreed pay and benefits. Explain briefly what kind of equity is justifying this.",
+"Explain VW’s 5000x5000 project from Taylor’s perspective and why performance pay fits.",
+"Name and briefly explain the three quality criteria of selection tests.",
+"Explain the logic and procedure of scenario technique in strategic HR planning.",
+"Explain the basic difference between strategic HR planning and workforce planning.",
+"Explain two problems related to selection interviews.",
+"Explain the phases of employer brand development and related problems.",
+"Explain the two forms of potential appraisal and issues with identifying high potentials.",
+"Explain the idea of organizational learning theory."
+];
+
+const ftSolutions = [
+"Bonus payments are additonal payments to the base salary. Often used to maintain and attract employees",
+"short-term: getting to know organisational structures, getting to know working techniques, getting to know company philosophy\n\nLong term: recognizing areas of appllications such as flexibility, recognizing potential, create broad human resource",
+"mixed systems: annual performence bonuses, monthly performence bonsues \npure performence pay system",
+"market salaries\npersonnel development\nknowledge erosion\nmotivation",
+"/",
+"external equity\nfair pay across the market; consistent within the industry",
+"Scientific management: selecting workers for their ability to perform, not their qualification or experience\nPerformence pay fits because empployees earning depend on quota targets -> incentivizing max. productivity",
+"Objectivity: results independent of the examiner\nReliability: same result when repeated under same conditions -> reliable?\nValiditiy: is what is supposed to be measured actually being measured",
+"Development of strategic Human resources -> influencing factors -> Descriptors -> formation of consistent assumption bundles -> incident analysis -> scenario development -> impact analysis -> action planning",
+"long term vs short term",
+"interviewer behaviour: selffullfilling prophecy,  influence of gender or beauty, sterotypes\ninterviewee behaviour: influencing response; trained behaviour\nstrucure of the interview: comparability",
+"Whats the goal? -> Analysis of reference group -> Definition of brand strategy -> implementing employer brand -> control",
+"Sequential: related to the next higher hierachy level, potential realisable\nAbsolut: with regard to all future possible applications, later realisable potential",
+"reference point is the organisation, company is a system that improves performence, collective learning where employees adapt behaviors based on experience and feedback in order to achieve long term goals"
+];
+
+ftQuestions.forEach((q,i)=>{
+  document.getElementById("ft").innerHTML+=`
+  <div class="ft-question">
+  ${i+1}. ${q}<br>
+  <textarea></textarea>
+  <div class="solution" id="ft-solution-${i}" style="display:none;">${ftSolutions[i]}</div>
+  </div>`;
+});
+
+// ---------------- SUBMIT / SCORING ----------------
+function scoreBlock1(){
+  let score = 0;
+  document.querySelectorAll(".dropzone").forEach(zone=>{
+    const index = zone.dataset.index;
+    const user = zone.innerText.trim();
+    if(user===block1Solutions[index]) score+=1;
+  });
+  return score;
+}
+
+function scoreBlock2(){
+  let score = 0;
+  mcSolutions.forEach((sol,i)=>{
+    const radios = document.getElementsByName(`mc${i}`);
+    for(let r of radios){
+      if(r.checked && r.value===sol) score+=1;
+    }
+  });
+  return score;
+}
+
+function submitExam(){
+  clearInterval(timerInterval);
+
+  // Block 1 anzeigen
+  document.querySelectorAll(".dropzone").forEach(zone=>{
+    const index = zone.dataset.index;
+    const user = zone.innerText.trim();
+    const correct = block1Solutions[index];
+    if(user===correct){
+      zone.innerHTML=`<span class="correct">${user}</span>`;
+    } else {
+      zone.innerHTML=`<span class="wrong">${user||"(no answer)"}</span><br><span class="correct">${correct}</span>`;
+    }
+  });
+
+  // Block 2 anzeigen
+  mcSolutions.forEach((sol,i)=>{
+    const radios = document.getElementsByName(`mc${i}`);
+    for(let r of radios){
+      r.disabled = true;
+      if(r.checked){
+        if(r.value===sol) r.parentElement.classList.add("correct");
+        else r.parentElement.classList.add("wrong");
+      } else {
+        if(r.value===sol) r.parentElement.classList.add("correct");
+      }
+    }
+  });
+
+  // Block 3 Lösungen anzeigen (Selbstkontrolle)
+  ftSolutions.forEach((s,i)=>{
+    document.getElementById(`ft-solution-${i}`).style.display = "block";
+  });
+
+  // Punkte berechnen
+  const score1 = scoreBlock1();
+  const score2 = scoreBlock2();
+  const total = score1 + score2;
+  alert(`Exam submitted!\n\nBlock 1: ${score1}/15\nBlock 2: ${score2}/25\nTotal points: ${total}/40`);
+}
+</script>
+</body>
+</html>
